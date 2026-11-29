@@ -1,3 +1,4 @@
+# Tiny Tapeout project information
 project:
   title:        "4-Bit Programmable Microcontroller"
   author:       "Abhigyan Bhat"
@@ -39,3 +40,5 @@ pinout:
   uio[5]: ""
   uio[6]: "Program Write Pulse (rising edge)"
   uio[7]: "Program Mode (1=Program, 0=Run)"
+
+yaml_version: 6
