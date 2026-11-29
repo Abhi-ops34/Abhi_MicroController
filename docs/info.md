@@ -1,44 +1,27 @@
-# Tiny Tapeout project information
-project:
-  title:        "4-Bit Programmable Microcontroller"
-  author:       "Abhigyan Bhat"
-  discord:      ""
-  description:  "A programmable 4-bit microcontroller with 8x8-bit internal program RAM, 12-instruction ISA, 4 sensor inputs, 4 GPIO outputs, and a live hex 7-segment display."
-  language:     "Verilog"
-  clock_hz:     10000000
+## How it works
 
-  tiles: "1x1"
-  top_module:  "tt_um_mini_mcu"
+This ASIC is a custom 4-bit programmable microcontroller featuring an 8×8-bit internal program RAM, a 4-bit accumulator (`A`), a 3-bit program counter (`PC`), 4 digital sensor inputs (`ui_in[3:0]`), and 4 GPIO outputs (`uio_out[3:0]`) for controlling LEDs or robot motor drivers.
 
-  source_files:
-    - "project.v"
+### Instruction Set (8-bit: `[7:4]` Opcode, `[3:0]` Immediate/Address)
+- `0x00` `NOP`: No operation
+- `0x1X` `LDI X`: Load immediate `X` into `A`
+- `0x2X` `ADD X`: `A = A + X`
+- `0x3X` `SUB X`: `A = A - X`
+- `0x4X` `AND X`: `A = A & X`
+- `0x5X` `XOR X`: `A = A ^ X`
+- `0x60` `IN`: Read `ui_in[3:0]` into `A`
+- `0x70` `OUT`: Write `A` to `uio_out[3:0]`
+- `0x8X` `JMP X`: Jump to address `X`
+- `0x9X` `JZ X`: Jump to address `X` if `A == 0`
+- `0xAX` `JNZ X`: Jump to address `X` if `A != 0`
+- `0xBX` `OUTI X`: Write immediate `X` directly to `uio_out[3:0]`
 
-pinout:
-  ui[0]: "Sensor Input 0 / Program Data bit 0"
-  ui[1]: "Sensor Input 1 / Program Data bit 1"
-  ui[2]: "Sensor Input 2 / Program Data bit 2"
-  ui[3]: "Sensor Input 3 / Program Data bit 3"
-  ui[4]: "Program Data bit 4"
-  ui[5]: "Program Data bit 5"
-  ui[6]: "Program Data bit 6"
-  ui[7]: "Program Data bit 7"
+## How to test
 
-  uo[0]: "7-seg A"
-  uo[1]: "7-seg B"
-  uo[2]: "7-seg C"
-  uo[3]: "7-seg D"
-  uo[4]: "7-seg E"
-  uo[5]: "7-seg F"
-  uo[6]: "7-seg G"
-  uo[7]: "7-seg DP (Program Mode Indicator)"
+1. Apply reset (`rst_n` LOW, then HIGH). A default program is pre-loaded that reads `ui_in[3:0]`, adds 1, and outputs the result to `uio_out[3:0]`.
+2. To upload your own code, set `uio_in[7]` HIGH (Program Mode). Place an 8-bit instruction on `ui_in[7:0]` and pulse `uio_in[6]` HIGH then LOW to store it and increment `PC`.
+3. Set `uio_in[7]` LOW to automatically reset `PC` to `0` and run your program.
 
-  uio[0]: "GPIO / Motor Output 0"
-  uio[1]: "GPIO / Motor Output 1"
-  uio[2]: "GPIO / Motor Output 2"
-  uio[3]: "GPIO / Motor Output 3"
-  uio[4]: ""
-  uio[5]: ""
-  uio[6]: "Program Write Pulse (rising edge)"
-  uio[7]: "Program Mode (1=Program, 0=Run)"
+## External hardware
 
-yaml_version: 6
+Uses the Tiny Tapeout demo board's DIP switches and 7-segment display. Connect optional IR sensors to `ui_in[3:0]` and LEDs or a motor driver to `uio_out[3:0]`.
