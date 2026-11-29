@@ -1,6 +1,3 @@
-# SPDX-FileCopyrightText: © 2024 Tiny Tapeout
-# SPDX-License-Identifier: Apache-2.0
-
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles
@@ -8,33 +5,42 @@ from cocotb.triggers import ClockCycles
 
 @cocotb.test()
 async def test_project(dut):
-    dut._log.info("Start")
+    dut._log.info("Start 4-Bit Programmable Microcontroller Test")
 
-    # Set the clock period to 10 us (100 KHz)
-    clock = Clock(dut.clk, 10, unit="us")
+    clock = Clock(dut.clk, 100, units="ns")
     cocotb.start_soon(clock.start())
 
     # Reset
-    dut._log.info("Reset")
     dut.ena.value = 1
     dut.ui_in.value = 0
     dut.uio_in.value = 0
     dut.rst_n.value = 0
     await ClockCycles(dut.clk, 10)
     dut.rst_n.value = 1
+    await ClockCycles(dut.clk, 2)
 
-    dut._log.info("Test project behavior")
+    # Enter Program Mode (uio_in[7] = 1)
+    dut.uio_in.value = 0x80
+    await ClockCycles(dut.clk, 2)
 
-    # Set the input values you want to test
-    dut.ui_in.value = 20
-    dut.uio_in.value = 30
+    # Upload a custom 4-instruction program:
+    # 0: LDI 5 (0x15) -> A = 5
+    # 1: ADD 3 (0x23) -> A = 8
+    # 2: OUT   (0x70) -> uio_out[3:0] = 8
+    # 3: JMP 3 (0x83) -> Halt at 3
+    program = [0x15, 0x23, 0x70, 0x83]
+    for instr in program:
+        dut.ui_in.value = instr
+        dut.uio_in.value = 0xC0  # prog_mode=1, prog_we=1
+        await ClockCycles(dut.clk, 2)
+        dut.uio_in.value = 0x80  # prog_mode=1, prog_we=0
+        await ClockCycles(dut.clk, 2)
 
-    # Wait for one clock cycle to see the output values
-    await ClockCycles(dut.clk, 1)
+    # Switch to Run Mode (uio_in[7] = 0)
+    dut.ui_in.value = 0
+    dut.uio_in.value = 0x00
+    await ClockCycles(dut.clk, 6)
 
-    # The following assersion is just an example of how to check the output values.
-    # Change it to match the actual expected output of your module:
-    assert dut.uo_out.value == 50
-
-    # Keep testing the module by changing the input values, waiting for
-    # one or more clock cycles, and asserting the expected output values.
+    # Verify GPIO output port and 7-segment display both show 8
+    assert (int(dut.uio_out.value) & 0x0F) == 8, f"Expected OUT=8, got {int(dut.uio_out.value) & 0x0F}"
+    assert (int(dut.uo_out.value) & 0x7F) == 0b1111111, "7-segment display should show '8'"
